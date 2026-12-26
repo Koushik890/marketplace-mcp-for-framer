@@ -1,6 +1,6 @@
-<p align="center"><img src="assets/icon.png" width="88" height="88" alt="framer-marketplace-mcp icon"></p>
+<p align="center"><img src="assets/icon.png" width="88" height="88" alt="marketplace-mcp-for-framer icon"></p>
 
-<h1 align="center">framer-marketplace-mcp</h1>
+<h1 align="center">marketplace-mcp-for-framer</h1>
 
 <p align="center">Framer Marketplace, inside your coding agent.</p>
 
@@ -27,7 +27,7 @@
 
 <p align="center"><sub>The tool calls and results are real. Both clips are the output running on a local machine.</sub></p>
 
-framer-marketplace-mcp is a local [Model Context Protocol](https://modelcontextprotocol.io/) server for [Framer Marketplace](https://www.framer.com/marketplace/). Your agent searches templates, components, vectors and plugins, checks the price and licence, saves free components as React files, and turns a free template preview or your own published Framer site into static HTML.
+marketplace-mcp-for-framer is a local [Model Context Protocol](https://modelcontextprotocol.io/) server for [Framer Marketplace](https://www.framer.com/marketplace/). Your agent searches templates, components, vectors and plugins, checks the price and licence, saves free components as React files, and turns a free template preview or your own published Framer site into static HTML.
 
 > Independent project. Not affiliated with Framer.
 
@@ -110,8 +110,8 @@ Saved with `export_item` and running in a Vite and React app.
 You need Python 3.8 or later and git.
 
 ```sh
-git clone https://github.com/Koushik890/framer-marketplace-mcp.git
-cd framer-marketplace-mcp
+git clone https://github.com/Koushik890/marketplace-mcp-for-framer.git
+cd marketplace-mcp-for-framer
 python test_server.py
 ```
 
@@ -120,13 +120,13 @@ The test runs offline and prints `ok`. Then add the server to your agent with th
 **Claude Code**
 
 ```sh
-claude mcp add --scope user framer-marketplace -- python "/full/path/to/framer-marketplace-mcp/server.py"
+claude mcp add --scope user marketplace-mcp-for-framer -- python "/full/path/to/marketplace-mcp-for-framer/server.py"
 ```
 
 **Codex**
 
 ```sh
-codex mcp add framer-marketplace -- python "/full/path/to/framer-marketplace-mcp/server.py"
+codex mcp add marketplace-mcp-for-framer -- python "/full/path/to/marketplace-mcp-for-framer/server.py"
 ```
 
 **Other clients** that run local stdio servers usually take this shape:
@@ -134,9 +134,9 @@ codex mcp add framer-marketplace -- python "/full/path/to/framer-marketplace-mcp
 ```json
 {
   "mcpServers": {
-    "framer-marketplace": {
+    "marketplace-mcp-for-framer": {
       "command": "python",
-      "args": ["/full/path/to/framer-marketplace-mcp/server.py"]
+      "args": ["/full/path/to/marketplace-mcp-for-framer/server.py"]
     }
   }
 }

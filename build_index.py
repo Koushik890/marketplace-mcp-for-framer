@@ -20,7 +20,7 @@ SCHEMA = (
 
 def fetch_flight(url):
     """Page data only (RSC payload), gzipped: about 10 KB instead of 110 KB of HTML."""
-    headers = {"User-Agent": "framer-marketplace-mcp/1.0", "RSC": "1", "Accept-Encoding": "gzip"}
+    headers = {"User-Agent": "marketplace-mcp-for-framer/1.0", "RSC": "1", "Accept-Encoding": "gzip"}
     for attempt in range(5):
         try:
             with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=30) as response:

@@ -24,7 +24,7 @@ _slugs = {}
 
 def open_page(url):
     """Text of a page and the address it was finally served from."""
-    request = urllib.request.Request(url, headers={"User-Agent": "framer-marketplace-mcp/1.0"})
+    request = urllib.request.Request(url, headers={"User-Agent": "marketplace-mcp-for-framer/1.0"})
     with urllib.request.urlopen(request, timeout=30) as response:
         return response.geturl(), response.read().decode("utf-8")
 
@@ -250,7 +250,7 @@ def handle(message):
         reply["result"] = {
             "protocolVersion": params.get("protocolVersion", "2025-06-18"),
             "capabilities": {"tools": {}},
-            "serverInfo": {"name": "framer-marketplace", "version": "1.0.0"},
+            "serverInfo": {"name": "marketplace-mcp-for-framer", "version": "1.0.0"},
         }
     elif method == "ping":
         reply["result"] = {}
