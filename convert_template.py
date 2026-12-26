@@ -1,15 +1,28 @@
 """python convert_template.py <published-framer-url> <outdir>: static, script-free, editable copy of a Framer site.
 
 Lost without scripts: animations, mobile menu, copy buttons, forms. Only convert sites you may use."""
-import hashlib, html, pathlib, posixpath, re, sys, time, urllib.error, urllib.parse, urllib.request
+import hashlib, html, pathlib, posixpath, re, sys, threading, time, urllib.error, urllib.parse, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
 ASSET = re.compile(r"https://(?:framerusercontent\.com/(?:images|assets|third-party-assets)|fonts\.gstatic\.com/s/|app\.framerstatic\.com/)[^\s\"'()<>,\\]+")
+RATE_LIMIT = 10  # requests a second, shared by all threads
+_rate_lock, _next_slot = threading.Lock(), 0.0
+
+
+def rate_limit():
+    """Wait for a turn, so no more than RATE_LIMIT requests start in a second."""
+    global _next_slot
+    with _rate_lock:
+        now = time.monotonic()
+        wait = max(_next_slot - now, 0)
+        _next_slot = now + wait + 1 / RATE_LIMIT
+    if wait: time.sleep(wait)
 
 
 def open_url(request):
-    """urlopen that waits and retries when the server says it is busy (429 or 503)."""
+    """urlopen at a limited rate, that waits and retries when the server says it is busy (429 or 503)."""
     for attempt in (1, 2, 3):
+        rate_limit()
         try:
             return urllib.request.urlopen(request, timeout=30)
         except urllib.error.HTTPError as e:

@@ -9,6 +9,7 @@ import time
 import urllib.error
 import urllib.request
 
+import convert_template
 import server
 
 WORKERS = 6
@@ -22,6 +23,7 @@ def fetch_flight(url):
     """Page data only (RSC payload), gzipped: about 10 KB instead of 110 KB of HTML."""
     headers = {"User-Agent": "marketplace-mcp-for-framer/1.0", "RSC": "1", "Accept-Encoding": "gzip"}
     for attempt in range(5):
+        convert_template.rate_limit()
         try:
             with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=30) as response:
                 data = response.read()

@@ -182,7 +182,7 @@ Parameters, limits and example inputs are in the [tool reference](REFERENCE.md).
 - Item lookups read the data embedded in the listing page.
 - Export downloads the component's modules from Framer's own hosts, points their imports at the local copies and swaps `framer` and `framer-motion` for [`unframer`](https://www.npmjs.com/package/unframer).
 - Conversion downloads each page, removes the scripts and saves the images and fonts locally.
-- When a server answers 429 (too many requests) or 503, the request waits and tries again, three times at most.
+- At most 10 requests start in a second. When a server answers 429 (too many requests) or 503, the request waits and tries again, up to three attempts in all.
 
 ## Privacy
 

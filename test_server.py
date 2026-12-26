@@ -1,4 +1,5 @@
 """Offline self-check: python test_server.py"""
+import inspect
 import json
 import pathlib
 import sqlite3
@@ -31,16 +32,16 @@ assert "module_url" not in info("plugins", paid=True)
 
 server._slugs.update({kind: [] for kind in server.KINDS})
 server._slugs["components"] = ["arc-carousel", "timed-popup", "carousel"]
-assert server.search("Carousel arc", type="components")["results"][0].endswith("/arc-carousel/")
-assert server.search("carousel")["total"] == 2
+assert server.search_marketplace("Carousel arc", type="components")["results"][0].endswith("/arc-carousel/")
+assert server.search_marketplace("carousel")["total"] == 2
 server._slugs["plugins"] = ["carousel-plugin"]
-assert server.search("carousel")["total"] == 2 and server.search()["total"] == 3  # plugins hidden
-assert server.search("carousel", type="plugins")["total"] == 1
+assert server.search_marketplace("carousel")["total"] == 2 and server.search_marketplace()["total"] == 3  # plugins hidden
+assert server.search_marketplace("carousel", type="plugins")["total"] == 1
 server._slugs["plugins"] = []
 
 seen, offset = [], 0
 while offset is not None:
-    result = server.search(type="components", limit=2, offset=offset)
+    result = server.search_marketplace(type="components", limit=2, offset=offset)
     seen, offset = seen + result["results"], result["next_offset"]
 assert len(seen) == len(set(seen)) == 3
 
@@ -59,9 +60,9 @@ with tempfile.TemporaryDirectory() as folder:
     database.execute("INSERT INTO docs VALUES (?,?,?,?,?,?,?)", values)
     database.commit()
     database.close()
-    assert server.search("sliders")["results"] == [url]  # only the description says slider
-    assert server.search("popup")["total"] == 1  # index and name match are not doubled
-    assert server.search("sliders", type="vectors")["total"] == 0
+    assert server.search_marketplace("sliders")["results"] == [url]  # only the description says slider
+    assert server.search_marketplace("popup")["total"] == 1  # index and name match are not doubled
+    assert server.search_marketplace("sliders", type="vectors")["total"] == 0
 
 for bad in ("http://localhost/x", "https://www.framer.com/marketplace/components/../../x/"):
     reply = server.handle({"id": 1, "method": "tools/call",
@@ -69,6 +70,10 @@ for bad in ("http://localhost/x", "https://www.framer.com/marketplace/components
     assert reply["result"]["isError"]
 assert server.handle({"method": "notifications/initialized"}) is None
 for tool in server.handle({"id": 1, "method": "tools/list"})["result"]["tools"]:
+    # the declared inputs are exactly what the handler takes, so the description cannot drift from the code
+    taken = inspect.signature(server.mcp.handlers[tool["name"]]).parameters
+    assert list(tool["inputSchema"]["properties"]) == list(taken), tool["name"]
+    assert tool["inputSchema"].get("required", []) == [n for n, a in taken.items() if a.default is a.empty], tool["name"]
     hints = tool["annotations"]
     assert len(hints) == 4 and all(type(value) is bool for value in hints.values())
     # a tool that writes files must never claim to be read-only, or a client may run it unasked
@@ -147,7 +152,7 @@ with tempfile.TemporaryDirectory() as folder:
         except ValueError:
             pass
 
-server.get = lambda url: {"use": "Paid item."}
+server.get_marketplace_item = lambda url: {"use": "Paid item."}
 for url, where in ((server.BASE + "/components/a/", "relative"), (server.BASE + "/plugins/a/", "C:/x"),
                    (server.BASE + "/components/a/", str(pathlib.Path.cwd() / "never-made"))):
     reply = server.handle({"id": 1, "method": "tools/call",
@@ -155,12 +160,25 @@ for url, where in ((server.BASE + "/components/a/", "relative"), (server.BASE + 
     assert reply["result"]["isError"]
 assert not pathlib.Path("never-made").exists()
 # every declared tool reaches a handler (a wrong argument fails inside it), and unknown names are refused
-for name in [tool["name"] for tool in server.TOOLS] + ["nope"]:
+for name in [tool["name"] for tool in server.mcp.tools] + ["nope"]:
     reply = server.handle({"id": 1, "method": "tools/call", "params": {"name": name, "arguments": {"x": 1}}})
     expected = "ValueError: unknown tool" if name == "nope" else "TypeError"
     assert reply["result"]["content"][0]["text"].startswith(expected), (name, reply)
 
+# requests are spaced out, however many threads ask at once
+clock, naps = [100.0], []
+real_time = ct.time.monotonic, ct.time.sleep
+ct.time.monotonic, ct.time.sleep, ct._next_slot = lambda: clock[0], naps.append, 0.0
+for _ in range(3):
+    ct.rate_limit()
+clock[0] += 10
+ct.rate_limit()
+assert [round(nap, 3) for nap in naps] == [0.1, 0.2], naps
+ct.time.monotonic, ct.time.sleep = real_time
+
 # a busy server is waited for (Retry-After, then backoff); other errors are not retried
+turns = []
+ct.rate_limit = lambda: turns.append(1)  # every attempt takes a turn
 waits, codes = [], [(429, {"Retry-After": "1"}), (503, {}), None, (404, {})]
 
 
@@ -178,5 +196,5 @@ try:
     ct.open_url(request)
     raise AssertionError("retried a 404")
 except urllib.error.HTTPError:
-    assert waits == [1, 4]
+    assert waits == [1, 4] and len(turns) == 4
 print("ok")
