@@ -1,12 +1,40 @@
-![Framer Marketplace MCP — Search the catalog from your AI assistant. Export free vectors and React components.](assets/banner.png)
+<p align="center"><img src="assets/icon.png" width="72" alt="Framer Marketplace MCP"></p>
 
-# Framer Marketplace MCP
+<h1 align="center">framer-marketplace-mcp</h1>
+
+<p align="center">Search Framer Marketplace and bring free SVGs and React components into your app.</p>
+
+<p align="center">
+  <a href="#install"><strong>Install</strong></a> ·
+  <a href="#features">Features</a> ·
+  <a href="./REFERENCE.md">Tool reference</a> ·
+  <a href="#using-exported-files">Exports</a> ·
+  <a href="#creator-rights">Creator rights</a>
+</p>
+
+<p align="center">
+  <img alt="Python 3" src="https://img.shields.io/badge/Python-3-3776AB">
+  <img alt="MCP stdio" src="https://img.shields.io/badge/MCP-stdio-222222">
+  <img alt="Claude Code" src="https://img.shields.io/badge/Claude_Code-D97757">
+  <img alt="Codex" src="https://img.shields.io/badge/Codex-175AFF">
+</p>
+
+<p align="center"><img src="assets/demo.gif" width="680" alt="Example carousel search returning carousel, carousely and carousel-3d"></p>
 
 Find templates, components, vectors and plugins from Claude Code or Codex. This local [Model Context Protocol](https://modelcontextprotocol.io/) server runs on **Python 3** with the standard library. It queries Framer Marketplace over the network.
 
 > Independent project. Unaffiliated with Framer.
 
-## Quick start
+## Features
+
+| Task | Tool | What you get |
+| --- | --- | --- |
+| Search the catalog | `search_marketplace` | Templates, components and vectors by name, plus plugins on request. |
+| Check a listing | `get_marketplace_item` | Price, preview, licence and usage details. |
+| Export a free item | `export_item` | SVG or React files saved locally. |
+| Convert your published site | `convert_template` | Static HTML with limited interactivity. |
+
+## Install
 
 Clone the repository and open its directory.
 
@@ -34,20 +62,7 @@ Start a new session and try this prompt.
 
 > Search Framer Marketplace for carousel components. Compare three results by price and preview URL. Check the licence before exporting anything.
 
-## From search to export
-
-| Tool | Example input | Result |
-| --- | --- | --- |
-| `search_marketplace` | `{"query":"carousel","type":"components"}` | Matching listings. Pass the returned `next_offset` as `offset` for more. |
-| `get_marketplace_item` | `{"url":"<listing URL>"}` | Price, preview, licence and usage details. |
-| `export_item` | `{"url":"<free listing URL>","outdir":"<absolute folder>"}` | An SVG or React component files. |
-| `convert_template` | `{"url":"<published Framer site URL>","outdir":"<absolute folder>"}` | A static HTML copy of a site you have permission to convert. |
-
-Search includes templates, components and vectors by default. Set `type` to `plugins` to find plugins, which run inside Framer. To edit a Framer project, connect [Framer’s official MCP](https://mcp.framer.com/mcp).
-
-### Optional description search
-
-By default, search matches names. Run `python build_index.py` from the repository root to include descriptions. The initial download is about 330 MB and may take an hour.
+See the [tool reference](REFERENCE.md) for JSON examples, pagination and optional description search.
 
 ## Using exported files
 
