@@ -66,6 +66,11 @@ for bad in ("http://localhost/x", "https://www.framer.com/marketplace/components
                            "params": {"name": "get_marketplace_item", "arguments": {"url": bad}}})
     assert reply["result"]["isError"]
 assert server.handle({"method": "notifications/initialized"}) is None
+for tool in server.handle({"id": 1, "method": "tools/list"})["result"]["tools"]:
+    hints = tool["annotations"]
+    assert len(hints) == 4 and all(type(value) is bool for value in hints.values())
+    # a tool that writes files must never claim to be read-only, or a client may run it unasked
+    assert hints["readOnlyHint"] == (tool["name"] in ("search_marketplace", "get_marketplace_item"))
 import convert_template as ct
 
 page = ct.static('<script>x()</script><div data-framer-appear-id="a" style="opacity:0.001;transform:translateY(-30px)">Hi</div><p style="opacity:0">toast</p>')
