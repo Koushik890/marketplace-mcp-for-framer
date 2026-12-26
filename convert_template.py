@@ -1,19 +1,28 @@
 """python convert_template.py <published-framer-url> <outdir>: static, script-free, editable copy of a Framer site.
 
 Lost without scripts: animations, mobile menu, copy buttons, forms. Only convert sites you may use."""
-import hashlib, html, pathlib, posixpath, re, sys, urllib.parse, urllib.request
+import hashlib, html, pathlib, posixpath, re, sys, time, urllib.error, urllib.parse, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
 ASSET = re.compile(r"https://(?:framerusercontent\.com/(?:images|assets|third-party-assets)|fonts\.gstatic\.com/s/|app\.framerstatic\.com/)[^\s\"'()<>,\\]+")
 
 
+def open_url(request):
+    """urlopen that waits and retries when the server says it is busy (429 or 503)."""
+    for attempt in (1, 2, 3):
+        try:
+            return urllib.request.urlopen(request, timeout=30)
+        except urllib.error.HTTPError as e:
+            if attempt == 3 or e.code not in (429, 503): raise
+            after = (e.headers or {}).get("Retry-After", "")
+            time.sleep(min(int(after), 10) if after.isdigit() else 2 ** attempt)
 def get(url):
     for attempt in (1, 2, 3):
         try:
-            with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "framer-convert/1.0"}), timeout=30) as r:
+            with open_url(urllib.request.Request(url, headers={"User-Agent": "framer-convert/1.0"})) as r:
                 return r.read()
         except OSError as e:
-            if attempt == 3 or getattr(e, "code", 0) == 404: raise
+            if attempt == 3 or getattr(e, "code", 0) in (404, 429, 503): raise
 
 def static(page):
     page = re.sub(r"<script\b[\s\S]*?</script>|<link[^>]+rel=\"modulepreload\"[^>]*>", "", page)

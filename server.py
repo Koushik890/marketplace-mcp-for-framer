@@ -25,7 +25,7 @@ _slugs = {}
 def open_page(url):
     """Text of a page and the address it was finally served from."""
     request = urllib.request.Request(url, headers={"User-Agent": "marketplace-mcp-for-framer/1.0"})
-    with urllib.request.urlopen(request, timeout=30) as response:
+    with converter.open_url(request) as response:
         return response.geturl(), response.read().decode("utf-8")
 
 
@@ -242,7 +242,16 @@ TOOLS = [
         },
     },
 ]
-HANDLERS = {"search_marketplace": search, "get_marketplace_item": get, "export_item": export_item, "convert_template": convert_template}
+def call_tool(name, arguments):
+    if name == "search_marketplace":
+        return search(**arguments)
+    if name == "get_marketplace_item":
+        return get(**arguments)
+    if name == "export_item":
+        return export_item(**arguments)
+    if name == "convert_template":
+        return convert_template(**arguments)
+    raise ValueError(f"unknown tool: {name}")
 
 
 def handle(message):
@@ -262,7 +271,7 @@ def handle(message):
         reply["result"] = {"tools": TOOLS}
     elif method == "tools/call":
         try:
-            result = HANDLERS[params["name"]](**(params.get("arguments") or {}))
+            result = call_tool(params["name"], params.get("arguments") or {})
             reply["result"] = {"content": [{"type": "text", "text": json.dumps(result)}]}
         except Exception as error:  # report to the agent instead of killing the server
             text = f"{type(error).__name__}: {error}"

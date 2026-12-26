@@ -3,6 +3,8 @@ import json
 import pathlib
 import sqlite3
 import tempfile
+import urllib.error
+import urllib.request
 
 import build_index
 import server
@@ -152,4 +154,29 @@ for url, where in ((server.BASE + "/components/a/", "relative"), (server.BASE + 
                            "params": {"name": "export_item", "arguments": {"url": url, "outdir": where}}})
     assert reply["result"]["isError"]
 assert not pathlib.Path("never-made").exists()
+# every declared tool reaches a handler (a wrong argument fails inside it), and unknown names are refused
+for name in [tool["name"] for tool in server.TOOLS] + ["nope"]:
+    reply = server.handle({"id": 1, "method": "tools/call", "params": {"name": name, "arguments": {"x": 1}}})
+    expected = "ValueError: unknown tool" if name == "nope" else "TypeError"
+    assert reply["result"]["content"][0]["text"].startswith(expected), (name, reply)
+
+# a busy server is waited for (Retry-After, then backoff); other errors are not retried
+waits, codes = [], [(429, {"Retry-After": "1"}), (503, {}), None, (404, {})]
+
+
+def fake_urlopen(request, timeout):
+    failure = codes.pop(0)
+    if failure:
+        raise urllib.error.HTTPError(request.full_url, failure[0], "x", failure[1], None)
+    return "page"
+
+
+urllib.request.urlopen, ct.time.sleep = fake_urlopen, waits.append
+request = urllib.request.Request("https://www.framer.com/")
+assert ct.open_url(request) == "page" and waits == [1, 4]
+try:
+    ct.open_url(request)
+    raise AssertionError("retried a 404")
+except urllib.error.HTTPError:
+    assert waits == [1, 4]
 print("ok")

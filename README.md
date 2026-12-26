@@ -182,6 +182,11 @@ Parameters, limits and example inputs are in the [tool reference](REFERENCE.md).
 - Item lookups read the data embedded in the listing page.
 - Export downloads the component's modules from Framer's own hosts, points their imports at the local copies and swaps `framer` and `framer-motion` for [`unframer`](https://www.npmjs.com/package/unframer).
 - Conversion downloads each page, removes the scripts and saves the images and fonts locally.
+- When a server answers 429 (too many requests) or 503, the request waits and tries again, three times at most.
+
+## Privacy
+
+The server runs on your computer and sends nothing to its author. [PRIVACY.md](PRIVACY.md) lists the sites it contacts.
 
 ## Creator rights
 
