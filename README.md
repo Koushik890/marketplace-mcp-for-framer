@@ -20,6 +20,7 @@
   <img alt="Claude Code" src="https://img.shields.io/badge/Claude_Code-D97757">
   <img alt="Codex" src="https://img.shields.io/badge/Codex-175AFF">
   <a href="LICENSE"><img alt="MIT licence" src="https://img.shields.io/badge/licence-MIT-blue"></a>
+  <a href="https://m8ven.ai/verified/verify?id=d40d7d098dbba5ea"><img alt="M8ven Verified: B" src="https://m8ven.ai/api/agent-verify/badge?id=d40d7d098dbba5ea"></a>
 </p>
 
 <p align="center">
