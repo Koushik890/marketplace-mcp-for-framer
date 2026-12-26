@@ -1,42 +1,113 @@
-<p align="center"><img src="assets/icon.png" width="72" alt="Framer Marketplace MCP"></p>
+<p align="center"><img src="assets/icon.png" width="88" height="88" alt="framer-marketplace-mcp icon"></p>
 
 <h1 align="center">framer-marketplace-mcp</h1>
 
-<p align="center">Search Framer Marketplace and bring free SVGs and React components into your app.</p>
+<p align="center">Framer Marketplace, inside your coding agent.</p>
 
 <p align="center">
   <a href="#install"><strong>Install</strong></a> ·
-  <a href="#features">Features</a> ·
-  <a href="./REFERENCE.md">Tool reference</a> ·
-  <a href="#using-exported-files">Exports</a> ·
+  <a href="#what-you-get">Features</a> ·
+  <a href="#showcase">Showcase</a> ·
+  <a href="#tools">Tools</a> ·
+  <a href="./REFERENCE.md">Reference</a> ·
   <a href="#creator-rights">Creator rights</a>
 </p>
 
 <p align="center">
-  <img alt="Python 3" src="https://img.shields.io/badge/Python-3-3776AB">
+  <img alt="Python 3.8+" src="https://img.shields.io/badge/Python-3.8%2B-3776AB">
+  <img alt="No dependencies" src="https://img.shields.io/badge/dependencies-none-2ea44f">
   <img alt="MCP stdio" src="https://img.shields.io/badge/MCP-stdio-222222">
   <img alt="Claude Code" src="https://img.shields.io/badge/Claude_Code-D97757">
   <img alt="Codex" src="https://img.shields.io/badge/Codex-175AFF">
 </p>
 
-<p align="center"><img src="assets/demo.gif" width="680" alt="Example carousel search returning carousel, carousely and carousel-3d"></p>
+<p align="center">
+  <img src="assets/demo.gif" width="880" alt="An agent searches Framer Marketplace for a liquid carousel, exports it and runs it in Vite, then converts the Jett template to static HTML">
+</p>
 
-Find templates, components, vectors and plugins from Claude Code or Codex. This local [Model Context Protocol](https://modelcontextprotocol.io/) server runs on **Python 3** with the standard library. It queries Framer Marketplace over the network.
+<p align="center"><sub>The tool calls and results are real. Both clips are the output running on a local machine.</sub></p>
 
-> Independent project. Unaffiliated with Framer.
+framer-marketplace-mcp is a local [Model Context Protocol](https://modelcontextprotocol.io/) server for [Framer Marketplace](https://www.framer.com/marketplace/). Your agent searches templates, components, vectors and plugins, checks the price and licence, saves free components as React files, and turns a free template preview or your own published Framer site into static HTML.
 
-## Features
+> Independent project. Not affiliated with Framer.
 
-| Task | Tool | What you get |
-| --- | --- | --- |
-| Search the catalog | `search_marketplace` | Templates, components and vectors by name, plus plugins on request. |
-| Check a listing | `get_marketplace_item` | Price, preview, licence and usage details. |
-| Export a free item | `export_item` | SVG or React files saved locally. |
-| Convert your published site | `convert_template` | Static HTML with limited interactivity. |
+## What you get
+
+- **The whole catalog.** In December 2026, Framer's sitemaps listed about 19,000 templates, 13,000 components, 1,700 plugins and 680 vectors. Name search works out of the box, and an [optional index](#search-descriptions-too) adds descriptions.
+- **Price and licence first.** Every lookup returns the author, price, licence terms and, where the listing has one, a preview link. Export refuses paid items.
+- **Free components as React files.** You get the component, the modules it imports and a wrapper that fills in its default settings and fonts. Code hosted outside Framer is refused, and existing files are never overwritten.
+- **Static HTML from a published site.** Pages, images and fonts are saved to disk. The Jett template came out as 18 pages with 209 of 209 assets local.
+- **Python standard library only.** Nothing to `pip install`. The tests pass on Python 3.8 and 3.12.
+
+## Showcase
+
+Free listings, looked up with these tools. Each one belongs to its creator.
+
+### Exported components
+
+Saved with `export_item` and running in a Vite and React app.
+
+<table>
+  <tr>
+    <td width="50%">
+      <a href="https://www.framer.com/marketplace/components/liquid-carousel/"><img src="assets/showcase/liquid-carousel.gif" alt="Project slides warping like liquid as the carousel moves"></a>
+      <br><sub><b>Liquid Carousel</b> by Armand Luxey</sub>
+    </td>
+    <td width="50%">
+      <a href="https://www.framer.com/marketplace/components/curved-carrousel/"><img src="assets/showcase/curved-carrousel.gif" alt="Photo cards moving along a curved 3D track"></a>
+      <br><sub><b>Curved Carrousel</b> by Framer</sub>
+    </td>
+  </tr>
+  <tr>
+    <td>
+      <a href="https://www.framer.com/marketplace/components/peelable-stickers/"><img src="assets/showcase/peelable-stickers.gif" alt="Stickers peeling off a card as they are dragged"></a>
+      <br><sub><b>Peelable Stickers</b> by Matt</sub>
+    </td>
+    <td>
+      <a href="https://www.framer.com/marketplace/components/expand-image-cards/"><img src="assets/showcase/expand-image-cards.gif" alt="Image cards expanding when clicked"></a>
+      <br><sub><b>Expand Image Cards</b> by felix strobel</sub>
+    </td>
+  </tr>
+</table>
+
+### Free templates
+
+`get_marketplace_item` returns each one's preview and remix link.
+
+<table>
+  <tr>
+    <td width="33%">
+      <a href="https://www.framer.com/marketplace/templates/jett/"><img src="assets/showcase/jett.jpg" alt="Jett template: large studio name over an orange portrait"></a>
+      <br><sub><b>Jett</b> by Mickael zimmer</sub>
+    </td>
+    <td width="33%">
+      <a href="https://www.framer.com/marketplace/templates/kolvex/"><img src="assets/showcase/kolvex.jpg" alt="Kolvex template: agency hero in olive green"></a>
+      <br><sub><b>Kolvex</b> by Pedro AGB</sub>
+    </td>
+    <td width="33%">
+      <a href="https://www.framer.com/marketplace/templates/shutter-cinematic/"><img src="assets/showcase/shutter.jpg" alt="Shutter Cinematic template: four dark portrait cards"></a>
+      <br><sub><b>Shutter Cinematic</b> by Mostafa Eladawy</sub>
+    </td>
+  </tr>
+  <tr>
+    <td>
+      <a href="https://www.framer.com/marketplace/templates/varga-lite/"><img src="assets/showcase/varga-lite.jpg" alt="Varga Lite template: oversized name on black"></a>
+      <br><sub><b>Varga Lite</b> by Riccardo Marconato</sub>
+    </td>
+    <td>
+      <a href="https://www.framer.com/marketplace/templates/margin-ink/"><img src="assets/showcase/margin-ink.jpg" alt="Margin Ink template: serif headline on a dark page"></a>
+      <br><sub><b>Margin Ink</b> by Rypar Studio</sub>
+    </td>
+    <td>
+      <a href="https://www.framer.com/marketplace/templates/novasstudio/"><img src="assets/showcase/novasstudio.jpg" alt="Novasstudio template: photography portfolio with a close-up portrait"></a>
+      <br><sub><b>Novasstudio</b> by Nikita Shabunko</sub>
+    </td>
+  </tr>
+</table>
 
 ## Install
 
-Clone the repository and open its directory.
+You need Python 3.8 or later and git.
 
 ```sh
 git clone https://github.com/Koushik890/framer-marketplace-mcp.git
@@ -44,7 +115,7 @@ cd framer-marketplace-mcp
 python test_server.py
 ```
 
-Choose your client and replace the example path with the absolute path to the cloned server. Use `python3` if that's how you launch Python 3.
+The test runs offline and prints `ok`. Then add the server to your agent with the absolute path to `server.py`. Use `python3` if that is how you start Python.
 
 **Claude Code**
 
@@ -58,18 +129,65 @@ claude mcp add --scope user framer-marketplace -- python "/full/path/to/framer-m
 codex mcp add framer-marketplace -- python "/full/path/to/framer-marketplace-mcp/server.py"
 ```
 
-Start a new session and try this prompt.
+**Other clients** that run local stdio servers usually take this shape:
 
-> Search Framer Marketplace for carousel components. Compare three results by price and preview URL. Check the licence before exporting anything.
+```json
+{
+  "mcpServers": {
+    "framer-marketplace": {
+      "command": "python",
+      "args": ["/full/path/to/framer-marketplace-mcp/server.py"]
+    }
+  }
+}
+```
 
-See the [tool reference](REFERENCE.md) for JSON examples, pagination and optional description search.
+Start a new session and try one of these:
+
+> Find a liquid carousel on Framer Marketplace, tell me who made it and whether it is free, then export it into my app.
+
+> Convert my published Framer site to static HTML in a new folder.
+
+### Search descriptions too
+
+Search matches item names until you build the index:
+
+```sh
+python build_index.py
+```
+
+The first run downloads about 330 MB and can take an hour. Run it again later to add new items.
+
+## Tools
+
+| Tool | What it does |
+| --- | --- |
+| `search_marketplace` | Finds templates, components and vectors. Plugins only when `type` is `plugins`. |
+| `get_marketplace_item` | Author, price, preview, licence and how to use one item. |
+| `export_item` | Saves a free component as React files, or a free vector as SVG. |
+| `convert_template` | Static copy of a free template preview or your own Framer site. |
+
+Parameters, limits and example inputs are in the [tool reference](REFERENCE.md). To work inside a Framer project, pair this server with [Framer's official MCP](https://www.framer.com/mcp/): `get_marketplace_item` returns the module or remix link it needs.
 
 ## Using exported files
 
-- **React** · Review the third-party code before running it. In your app directory, run `npm install unframer react react-dom`. Tested with Vite and React only.
-- **SVG** · For a vector set, the exporter saves the single vector linked by Framer.
-- **HTML** · Static conversion loses animations, mobile menu behavior, copy buttons and forms.
+- **React.** Exported components are third-party code, so read them before they run in your app. Install the packages the export lists. That is usually `unframer react react-dom`, and Liquid Carousel also needs `gsap three`. Tested with Vite and React.
+- **SVG.** For a vector set, you get the one vector Framer links to.
+- **HTML.** Animations, mobile menus, copy buttons and forms need scripts, so they stop working. The converter saves up to 40 pages.
+
+## How it works
+
+- Search reads Framer's public sitemaps. The optional index adds titles, descriptions and tags in a local SQLite full-text table.
+- Item lookups read the data embedded in the listing page.
+- Export downloads the component's modules from Framer's own hosts, points their imports at the local copies and swaps `framer` and `framer-motion` for [`unframer`](https://www.npmjs.com/package/unframer).
+- Conversion downloads each page, removes the scripts and saves the images and fonts locally.
 
 ## Creator rights
 
-Marketplace items belong to their creators. Check each listing’s licence and [Framer’s Community Terms](https://www.framer.com/legal/community-terms/). Free items still carry usage restrictions. Do not redistribute standalone assets or convert paid template previews or other people’s sites.
+Marketplace items belong to their creators. Check each listing's licence and [Framer's Community Terms](https://www.framer.com/legal/community-terms/). Free items still carry restrictions: do not redistribute them on their own or build a competing library. Do not convert paid template previews or other people's sites.
+
+The showcase uses screenshots of free listings to show what the tools return. If you made one and want it removed, open an issue.
+
+## Contributing
+
+Issues and pull requests are welcome. Run `python test_server.py` before you open one.
