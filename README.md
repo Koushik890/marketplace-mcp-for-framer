@@ -19,6 +19,7 @@
   <img alt="MCP stdio" src="https://img.shields.io/badge/MCP-stdio-222222">
   <img alt="Claude Code" src="https://img.shields.io/badge/Claude_Code-D97757">
   <img alt="Codex" src="https://img.shields.io/badge/Codex-175AFF">
+  <a href="LICENSE"><img alt="MIT licence" src="https://img.shields.io/badge/licence-MIT-blue"></a>
 </p>
 
 <p align="center">
@@ -191,3 +192,7 @@ The showcase uses screenshots of free listings to show what the tools return. If
 ## Contributing
 
 Issues and pull requests are welcome. Run `python test_server.py` before you open one.
+
+## Licence
+
+The code is licensed under the [MIT License](LICENSE). The screenshots and recordings of Marketplace items belong to their creators, and the MIT License does not cover them.
