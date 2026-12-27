@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy: Marketplace MCP for Framer</title>
+<meta name="description" content="What the Marketplace MCP server and this website contact and store.">
+<link rel="icon" href="favicon.png" type="image/png">
+<meta name="theme-color" content="#08080c">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Reddit+Sans:wght@400..700&family=JetBrains+Mono:wght@400..500&display=swap" rel="stylesheet">
+<style>
+  body { margin: 0; background: #08080c; color: #f4f5f8; font: 400 17px/1.65 "Reddit Sans", system-ui, sans-serif; }
+  main { max-width: 680px; margin: 0 auto; padding: 48px 24px 96px; }
+  a { color: #4a9dff; }
+  h1 { font-size: 40px; font-weight: 500; letter-spacing: -.03em; margin: 40px 0 16px; }
+  h2 { font-size: 22px; font-weight: 500; margin: 40px 0 8px; }
+  code { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: .88em; }
+</style>
+</head>
+<body>
+<main>
+  <a href="./">Back to Marketplace MCP</a>
+  <h1>Privacy</h1>
+  <p>The server runs on your computer. It has no accounts, analytics or telemetry, and it sends nothing to its author.</p>
+  <h2>What the server contacts</h2>
+  <p>It requests pages and files from these sites when you use a tool:</p>
+  <ul>
+    <li><code>framer.com</code> and <code>www.framer.com</code>, for Marketplace listings and component code</li>
+    <li><code>framerusercontent.com</code>, for component code, images and fonts</li>
+    <li><code>app.framerstatic.com</code> and <code>fonts.gstatic.com</code>, for files a converted site uses</li>
+    <li>the address you give to <code>convert_template</code></li>
+  </ul>
+  <p><code>build_index.py</code> downloads listing pages from <code>framer.com</code>. Each of these sites sees your IP address and a User-Agent that names this tool, and handles them under its own privacy policy. Exported components can load images and fonts from these servers when your app runs.</p>
+  <h2>What it stores</h2>
+  <p>The files you export or convert, and <code>index.db</code> if you build it. They stay on your computer. Your agent sees the tool inputs and results, and its own privacy policy covers that.</p>
+  <h2>This website</h2>
+  <p>It sets no cookies and runs no analytics. GitHub Pages hosts it and Google Fonts serves its fonts, so GitHub and Google see your IP address.</p>
+  <h2>Questions</h2>
+  <p><a href="https://github.com/Koushik890/marketplace-mcp-for-framer/issues">Report an issue</a></p>
+</main>
+</body>
+</html>
