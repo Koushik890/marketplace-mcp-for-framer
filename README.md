@@ -20,6 +20,7 @@
   <img alt="Claude Code" src="https://img.shields.io/badge/Claude_Code-D97757">
   <img alt="Codex" src="https://img.shields.io/badge/Codex-175AFF">
   <a href="LICENSE"><img alt="MIT licence" src="https://img.shields.io/badge/licence-MIT-blue"></a>
+  <a href="https://m8ven.ai/mcp/koushik890/marketplace-mcp-for-framer?s=readme"><img alt="M8ven score" src="https://m8ven.ai/badge/mcp/koushik890/marketplace-mcp-for-framer"></a>
 </p>
 
 <p align="center">
