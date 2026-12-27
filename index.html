@@ -49,6 +49,28 @@
 <style>
   .nav__logo img { border-radius: 7px; }
   @media (max-width: 639px) { .nav__logo { font-size: 16px; } .nav__actions .btn { padding-inline: 14px; } }
+
+  /* from 1280px wide the kit makes each section exactly one screen tall. On a short window (a 1080p laptop at
+     125% scale is about 1536x730) the content is taller than that and lands on the block below, so let it grow */
+  @media (min-width: 1280px) {
+    main > .section:not([data-moment]), footer.closing { height: auto; min-height: 100svh; display: flex; flex-direction: column; }
+    main > .section:not([data-moment]) > .wrap, footer.closing > .wrap { flex: 1 0 auto; height: auto; }
+    footer.closing > .wrap { row-gap: var(--s-7); }
+    footer.closing .closing__links { gap: var(--s-6); }
+  }
+  /* phones: the footer is as tall as its content, with no blank screen between the button and the name */
+  @media (max-width: 639px) {
+    footer.closing { height: auto; min-height: 100svh; }
+    footer.closing > .wrap { display: flex; flex-direction: column; height: auto; }
+    footer.closing .closing__cta .close__word { margin: var(--s-4) 0 0; }
+    footer.closing .closing__links .stack-4, footer.closing .closing__links .footer__col.start-9 { display: none; }
+  }
+  /* the same for the hero in a short, narrow window, such as a phone on its side */
+  @media (min-width: 640px) and (max-width: 1023px) and (max-height: 720px) {
+    main > .hero.hero--collage { height: auto; min-height: 100svh; }
+    main > .hero.hero--collage > .wrap { height: auto; }
+    .hero--collage .hero__art { min-height: 300px; }
+  }
   @media (max-width: 359px) { header.nav:not(.is-open) .nav__actions { display: none; } header.nav:not(.is-open) .nav__toggle { margin-left: auto; } }
 
   /* hero: the lit ground, then the drawn session window and its result card */
@@ -107,7 +129,7 @@
   [data-moment="pinned-chapters"]#steps.is-live .mo-pc__visuals { aspect-ratio: 16 / 10; }
   @media (min-width: 1024px) and (max-width: 1279px) { main > #steps.is-live > .mo-pc__grid { flex: none; } }
   @media (min-width: 640px) and (max-width: 1023px) { [data-moment="pinned-chapters"]#steps:not(.is-live) .mo-pc__visual > img { max-height: 19svh; } }
-  @media (max-width: 639px) { #steps { --hm: 2; } #steps:not(.is-live) { height: 200lvh; }
+  @media (max-width: 639px) { #steps { --hm: 2; } #steps:not(.is-live) { height: auto; min-height: 200lvh; }
     #steps .mo-pc__step:nth-of-type(odd) .mo-pc__visual > img { aspect-ratio: 1 / 1; max-height: none; } }
 
   /* install: the commands, each with a copy button */
@@ -136,8 +158,6 @@
     #questions .faq h3 { font-size: 16px; }
     #questions .link { display: none; }
     #questions figure img { aspect-ratio: 2 / 1; }
-    .footer__lede, .closing__cta .t-lead { display: none; }
-    .closing__cta .close__word { margin-bottom: 8px; }
   }
 
   @media (min-width: 1024px) and (max-height: 850px) { .term { padding: var(--s-4); gap: var(--s-3); } .term__extra { display: none; } }
@@ -345,7 +365,7 @@ python test_server.py
   </section>
 </main>
 
-<footer class="footer closing g2m" id="contact" aria-labelledby="close-h">
+<footer class="footer closing" id="contact" aria-labelledby="close-h">
   <div class="wrap">
     <div class="closing__cta close--word">
       <div class="section-head--split">
