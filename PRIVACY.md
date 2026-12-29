@@ -13,7 +13,7 @@ The server requests pages and files from these sites when you use a tool:
 
 `build_index.py` downloads listing pages from `framer.com`. Each of these sites sees your IP address and a User-Agent that names this tool, and handles them under its own privacy policy.
 
-Exported components can load images and fonts from these servers when your app runs.
+Exported components can load images and fonts from these servers when your app runs. A site copied in `exact` mode loads the items of its CMS collections, and their images, from `framerusercontent.com` while it runs, as the original does.
 
 ## What it stores
 

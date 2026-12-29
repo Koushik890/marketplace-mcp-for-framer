@@ -1,5 +1,7 @@
 """Offline self-check: python test_server.py"""
+import contextlib
 import inspect
+import io
 import json
 import pathlib
 import sqlite3
@@ -85,18 +87,108 @@ assert page == '<div data-framer-appear-id="a" style="opacity:1;transform:transl
 assert ct.local("") == "index.html" and ct.local("Project/x") == "Project/x.html"
 assert ".." not in ct.local("../../etc") and not ct.local("%2e%2e/a").startswith(("/", "."))
 
+# static: an appear effect ends as its own data says, a ticker shows standing still, and the badge is hidden
+effects = {"k": {"default": {"initial": {"opacity": 0.001, "scale": 1.1}, "animate": {"opacity": 1, "scale": 1, "x": 0}}}}
+page = ct.static('<head></head><script type="framer/appear" id="__framer__appearAnimationsContent">%s</script>'
+                 '<div data-framer-appear-id="k" style="opacity:0.001;transform:scale(1.1)">Hi</div>'
+                 '<ul style="display:flex;opacity:0;transform:translateX(-48px)"><li class="ticker-item">A</li></ul>'
+                 % json.dumps(effects))
+assert '<div data-framer-appear-id="k" style="opacity:1;transform:none">' in page, page
+assert '<ul style="display:flex;opacity:1;transform:none">' in page and ct.HIDE_BADGE + "</head>" in page
 
-def convert(url, outdir):
+# exact: Framer's analytics and editor go, every other script stays
+page = ct.runnable('<head><script>if(a){n.href="https://framer.com/edit/init.mjs"}</script></head><body>'
+                   '<script async src="https://events.framer.com/script?v=2"></script><script>keep()</script></body>')
+assert "framer.com/edit" not in page and "events.framer.com" not in page and "<script>keep()</script>" in page
+
+# strings in JavaScript, told apart from regular expressions, divisions and comments
+code = 'a=`x ${b?"y":`z${c}`} w`;d=/["`]/g.test(e)/2;f=g++/2;if(h)/\'/.test(i);// "j"\nk="l\\"m";n={"o":p};q=r.return/2'
+assert [code[s:e] for s, e, *_ in ct.literals(code)] == ["x ", "y", "z", "", " w", 'l\\"m', "o"]
+assert [tagged for *_, tagged in ct.literals("f=css`a${b}c`,g=`d`")] == [True, True, False]
+assert ct.literals('a="open') is None and ct.literals("a=(") is None
+
+# the module mirror follows real imports only, and swaps Framer's editor for a stub
+main_js = ('import a from"./a.mjs";import("https://framer.com/edit/init.mjs").then(e=>e.createEditorBar);'
+           'const i=`https://framerusercontent.com/images/x.jpg?width=2&height=3`,'
+           'j="https://framerusercontent.com/assets/f.woff2",k={"https://framerusercontent.com/assets/f.woff2":1},'
+           'l=css`url(https://framerusercontent.com/assets/f.woff2)`,m=`https://framerusercontent.com/images/x.jpg?width=${w}`,'
+           't="see import \'./never.mjs\'";import"https://ga.jspm.io/x.js";')
+scripts = {"https://framerusercontent.com/sites/S/main.mjs": main_js, "https://framerusercontent.com/sites/S/a.mjs": "export default 1"}
+real_download, real_main = ct.download, ct.main
+ct.download = lambda url, accept=None: (scripts[url].encode(), "text/javascript")
+modules, kept = ct.mirror(["https://framerusercontent.com/sites/S/main.mjs"])
+assert list(modules) == list(scripts) and kept == {"https://ga.jspm.io/x.js"}
+assert [module["name"] for module in modules.values()] == ["main.mjs", "a.mjs"]
+saved = {"https://framerusercontent.com/images/x.jpg?width=2&height=3": "assets/1.webp",
+         "https://framerusercontent.com/assets/f.woff2": "assets/2.woff2"}
+code, left = ct.localized(modules["https://framerusercontent.com/sites/S/main.mjs"], modules, saved)
+link = 'new URL("../assets/%s",import.meta.url).href'
+assert 'from"./a.mjs"' in code and 'import("./framer-edit-stub.mjs")' in code and 'import"https://ga.jspm.io/x.js"' in code
+assert "i=`${%s}`" % (link % "1.webp") in code and 'j=(""+%s+"")' % (link % "2.woff2") in code
+assert 'k={"https://framerusercontent.com/assets/f.woff2":1}' in code and "l=css`url(https://" in code  # left as they were
+assert "m=`https://framerusercontent.com/images/x.jpg?width=${w}`" in code and left == 2  # built at run time: not counted
+
+# a whole conversion, offline: images asked for as WebP, <meta> links kept, pages that run from their own folder
+site = "https://a.framer.website/"
+html_page = ('<html><head><meta property="og:image" content="https://framerusercontent.com/images/og.png">'
+             '<link rel="modulepreload" href="https://framerusercontent.com/sites/S/lib.mjs">'
+             '<style>@font-face{src:url("https://framerusercontent.com/assets/f.woff2")}</style></head><body>'
+             '<img src="https://framerusercontent.com/images/p.jpg?width=2&amp;height=3"><a href="./work/a">A</a>'
+             '<script type="module" src="https://framerusercontent.com/sites/S/main.mjs"></script></body></html>')
+files = {site: html_page, site + "work/a": html_page.replace("./work/a", "../"),
+         "https://framerusercontent.com/sites/S/main.mjs": 'import"./lib.mjs";const p=`https://framerusercontent.com/images/p.jpg?width=2&height=3`',
+         "https://framerusercontent.com/sites/S/lib.mjs": 'export const f="https://framerusercontent.com/assets/f.woff2"',
+         "https://framerusercontent.com/images/p.jpg?width=2&height=3": "P", "https://framerusercontent.com/assets/f.woff2": "F"}
+asked = {}
+
+
+def fake_download(url, accept=None):
+    asked[url] = accept
+    kind = "image/webp" if "/images/" in url else "text/html"
+    return files[url].encode(), kind  # a KeyError here means it fetched something it should not
+
+
+ct.download = fake_download
+name = lambda url, ext: "assets/" + __import__("hashlib").sha1(url.encode()).hexdigest()[:16] + ext
+image, font = name("https://framerusercontent.com/images/p.jpg?width=2&height=3", ".webp"), name("https://framerusercontent.com/assets/f.woff2", ".woff2")
+with tempfile.TemporaryDirectory() as folder:
+    for run in ("one", "two"):
+        with contextlib.redirect_stdout(io.StringIO()) as log:
+            facts = ct.main(site, pathlib.Path(folder) / run)
+        assert facts == {"cms": False, "kept": []} and log.getvalue().startswith("2 pages, 2 scripts, 2/2 assets, 0 remote"), log.getvalue()
+    one, two = pathlib.Path(folder) / "one", pathlib.Path(folder) / "two"
+    tree = lambda root: {str(p.relative_to(root)): p.read_bytes() for p in sorted(root.rglob("*")) if p.is_file()}
+    assert tree(one) == tree(two)  # the same site gives the same files, byte for byte
+    index, nested = (one / "index.html").read_text("utf-8"), (one / "work" / "a.html").read_text("utf-8")
+    assert 'src="/modules/main.mjs"' in index and 'href="/modules/lib.mjs"' in index and 'content="https://framerusercontent.com/images/og.png"' in index
+    assert f'<img src="/{image}">' in index and f'url("/{font}")' in index and '<a href="./work/a">' in index
+    assert 'src="/modules/main.mjs"' in nested and f'<img src="/{image}">' in nested
+    assert "`${%s}`" % (link % image[7:]) in (one / "modules" / "main.mjs").read_text("utf-8")
+    assert '(""+%s+"")' % (link % font[7:]) in (one / "modules" / "lib.mjs").read_text("utf-8")
+    assert asked["https://framerusercontent.com/images/p.jpg?width=2&height=3"] == ct.IMAGE_ACCEPT
+    assert asked["https://framerusercontent.com/assets/f.woff2"] is None
+    with contextlib.redirect_stdout(io.StringIO()):
+        ct.main(site, pathlib.Path(folder) / "static", "static")
+    static_page = (pathlib.Path(folder) / "static" / "index.html").read_text("utf-8")
+    assert "<script" not in static_page and '<a href="work/a.html">' in static_page and f'<img src="{image}">' in static_page
+    nested = (pathlib.Path(folder) / "static" / "work" / "a.html").read_text("utf-8")
+    assert f'<img src="../{image}">' in nested and '<a href="../index.html">' in nested
+    assert not (pathlib.Path(folder) / "static" / "modules").exists()
+ct.download = real_download
+
+
+def convert(url, outdir, **more):
     message = {"id": 1, "method": "tools/call",
-               "params": {"name": "convert_template", "arguments": {"url": url, "outdir": str(outdir)}}}
+               "params": {"name": "convert_template", "arguments": {"url": url, "outdir": str(outdir), **more}}}
     return server.handle(message)["result"]
 
 
-def fake_main(site, out):
+def fake_main(site, out, mode="exact"):
     assert site == "https://a.framer.website/"
     print("1 pages")
     out.mkdir(exist_ok=True)
     (out / "index.html").write_text("x")
+    return {"cms": True, "kept": ["https://ga.jspm.io/x.js"]}
 
 
 framer = '<meta name="generator" content="Framer 1">'
@@ -106,11 +198,17 @@ with tempfile.TemporaryDirectory() as folder:
     new = pathlib.Path(folder) / "site"
     assert convert("http://a.framer.website/", new)["isError"]
     assert convert("https://a.framer.website/", "relative")["isError"]
+    assert convert("https://a.framer.website/", new, mode="pretty")["isError"] and not new.exists()
     result = convert("https://a.framer.website/", new)
     assert "isError" not in result and json.loads(result["content"][0]["text"])["log"] == "1 pages"
+    told = json.loads(result["content"][0]["text"])
+    assert told["mode"] == "exact" and "npx serve" in told["open"] and "ga.jspm.io" in told["online"] and "lost" not in told
     assert convert("https://a.framer.website/", new)["isError"]  # never writes into a used folder
+    told = json.loads(convert("https://a.framer.website/", pathlib.Path(folder) / "flat", mode="static")["content"][0]["text"])
+    assert told["mode"] == "static" and "lost" in told and "open" not in told
     server.open_page = lambda url: (url, "<html>not Framer</html>")
     assert convert("https://example.com/", pathlib.Path(folder) / "other")["isError"]
+ct.main = real_main
 
 import export_asset as ea
 

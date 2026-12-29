@@ -29,7 +29,7 @@
 
 <p align="center"><sub>The tool calls and results are real. Both clips are the output running on a local machine.</sub></p>
 
-marketplace-mcp-for-framer is a local [Model Context Protocol](https://modelcontextprotocol.io/) server for [Framer Marketplace](https://www.framer.com/marketplace/). Your agent searches templates, components, vectors and plugins, checks the price and licence, saves free components as React files, and turns a free template preview or your own published Framer site into static HTML.
+marketplace-mcp-for-framer is a local [Model Context Protocol](https://modelcontextprotocol.io/) server for [Framer Marketplace](https://www.framer.com/marketplace/). Your agent searches templates, components, vectors and plugins, checks the price and licence, saves free components as React files, and copies a free template preview or your own published Framer site to files you can host yourself.
 
 > Independent project. Not affiliated with Framer.
 
@@ -38,7 +38,7 @@ marketplace-mcp-for-framer is a local [Model Context Protocol](https://modelcont
 - **The whole catalog.** In December 2026, Framer's sitemaps listed about 19,000 templates, 13,000 components, 1,700 plugins and 680 vectors. Name search works out of the box, and an [optional index](#search-descriptions-too) adds descriptions.
 - **Price and licence first.** Every lookup returns the author, price, licence terms and, where the listing has one, a preview link. Export refuses paid items.
 - **Free components as React files.** You get the component, the modules it imports and a wrapper that fills in its default settings and fonts. Code hosted outside Framer is refused, and existing files are never overwritten.
-- **Static HTML from a published site.** Pages, images and fonts are saved to disk. The Jett template came out as 18 pages with 209 of 209 assets local.
+- **A working copy of a published site.** Pages, images, fonts and Framer's own scripts are saved to disk, so animations, tickers, menus and page changes work as on the original. The Jett template came out as 18 pages, 39 scripts and 222 of 222 files local. A `static` mode saves plain HTML without scripts instead.
 - **Python standard library only.** Nothing to `pip install`. The tests pass on Python 3.8 and 3.12.
 
 ## Showcase
@@ -148,7 +148,7 @@ Start a new session and try one of these:
 
 > Find a liquid carousel on Framer Marketplace, tell me who made it and whether it is free, then export it into my app.
 
-> Convert my published Framer site to static HTML in a new folder.
+> Copy my published Framer site to a new folder so I can host it myself.
 
 ### Search descriptions too
 
@@ -167,7 +167,7 @@ The first run downloads about 330 MB and can take an hour. Run it again later to
 | `search_marketplace` | Finds templates, components and vectors. Plugins only when `type` is `plugins`. |
 | `get_marketplace_item` | Author, price, preview, licence and how to use one item. |
 | `export_item` | Saves a free component as React files, or a free vector as SVG. |
-| `convert_template` | Static copy of a free template preview or your own Framer site. |
+| `convert_template` | Copies a free template preview or your own Framer site, with its animations, or as plain HTML. |
 
 Parameters, limits and example inputs are in the [tool reference](REFERENCE.md). To work inside a Framer project, pair this server with [Framer's official MCP](https://www.framer.com/mcp/): `get_marketplace_item` returns the module or remix link it needs.
 
@@ -175,14 +175,15 @@ Parameters, limits and example inputs are in the [tool reference](REFERENCE.md).
 
 - **React.** Exported components are third-party code, so read them before they run in your app. Install the packages the export lists. That is usually `unframer react react-dom`, and Liquid Carousel also needs `gsap three`. Tested with Vite and React.
 - **SVG.** For a vector set, you get the one vector Framer links to.
-- **HTML.** Animations, mobile menus, copy buttons and forms need scripts, so they stop working. The converter saves up to 40 pages.
+- **Site copies.** Serve the folder over HTTP with a server that answers `/about` with `about.html`: `npx serve`, Netlify and GitHub Pages do, and Vercel does with `cleanUrls`. Browsers do not run the copy's scripts from a `file://` page. Page text is in the HTML and again in the scripts, so change it in both. Items from CMS collections still load from Framer while the page runs. Framer's analytics, its on-page editor and the "Made in Framer" badge are left out. Forms have not been tested in a copy.
+- **Static copies.** With `mode` set to `static`, the copy is plain HTML that opens from disk, but animations, tickers, mobile menus, copy buttons and forms stop working. Both modes save up to 40 pages.
 
 ## How it works
 
 - Search reads Framer's public sitemaps. The optional index adds titles, descriptions and tags in a local SQLite full-text table.
 - Item lookups read the data embedded in the listing page.
 - Export downloads the component's modules from Framer's own hosts, points their imports at the local copies and swaps `framer` and `framer-motion` for [`unframer`](https://www.npmjs.com/package/unframer).
-- Conversion downloads each page, removes the scripts and saves the images and fonts locally.
+- Conversion downloads each page and every script it loads, points the scripts at local copies of each other and of the images and fonts, and swaps Framer's on-page editor for an empty stub. Images are asked for as WebP. Otherwise Framer's image server can send a full-size JPEG instead of the requested size, and asked for AVIF it changes format between requests, so two copies of the same site would differ.
 - At most 10 requests start in a second. When a server answers 429 (too many requests) or 503, the request waits and tries again, up to three attempts in all.
 
 ## Privacy

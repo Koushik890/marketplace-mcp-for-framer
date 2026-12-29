@@ -1,5 +1,5 @@
-"""MCP server (stdio): find Framer Marketplace items, export free vectors and components, and convert
-published Framer sites to static HTML.
+"""MCP server (stdio): find Framer Marketplace items, export free vectors and components, and copy published
+Framer sites to local files.
 
 Insert items into Framer projects with the official Framer MCP."""
 import contextlib
@@ -220,22 +220,28 @@ def export_item(url, outdir):
 
 @mcp.tool(
     annotations={"readOnlyHint": False, "destructiveHint": False, "idempotentHint": True, "openWorldHint": True},
-    description="Save a published Framer site as static, editable HTML for an app outside Framer. "
+    description="Save a published Framer site as a local copy for an app outside Framer. "
     "url is the preview of a free template, or the user's own published Framer site. "
-    "Do not use it on paid template previews or on other people's sites. Takes about a minute.",
+    "Do not use it on paid template previews or on other people's sites. Takes about a minute. "
+    "mode exact (the default) keeps Framer's own scripts, so the copy looks and behaves like the original, "
+    "animations, tickers and menus included; serve it over HTTP. "
+    "mode static is plain HTML without scripts: easier to edit, but animations, tickers, menus and forms stop working.",
     inputSchema={
         "type": "object",
         "properties": {
             "url": {"type": "string"},
             "outdir": {"type": "string", "description": "Absolute path of a new or empty folder"},
+            "mode": {"type": "string", "enum": ["exact", "static"], "description": "exact (default) or static"},
         },
         "required": ["url", "outdir"],
     },
 )
-def convert_template(url, outdir):
-    """Static copy of a published Framer site. Both arguments come from an agent, so check them."""
+def convert_template(url, outdir, mode="exact"):
+    """Copy of a published Framer site. The arguments come from an agent, so check them."""
     if not url.startswith("https://"):
         raise ValueError("url must start with https://")
+    if mode not in ("exact", "static"):
+        raise ValueError("mode must be exact or static")
     out = pathlib.Path(outdir)
     if not out.is_absolute():
         raise ValueError("outdir must be an absolute path")
@@ -247,14 +253,30 @@ def convert_template(url, outdir):
     site = urllib.parse.urlunsplit(urllib.parse.urlsplit(final)._replace(query="", fragment=""))
     log = io.StringIO()
     with contextlib.redirect_stdout(log):  # stdout carries the MCP protocol
-        converter.main(site, out)
+        facts = converter.main(site, out, mode) or {}
     if not (out / "index.html").is_file():
         raise RuntimeError(f"nothing converted: {log.getvalue().strip()}")
-    return {
-        "outdir": str(out),
-        "log": log.getvalue().strip(),
-        "lost": "Animations, mobile menu, copy buttons and forms need scripts, so they no longer work.",
-    }
+    result = {"outdir": str(out), "mode": mode, "log": log.getvalue().strip()}
+    if mode == "static":
+        result["lost"] = "Animations, tickers, mobile menu, copy buttons and forms need scripts, so they no longer work."
+        return result
+    result["open"] = (
+        f'Serve the folder from its root over HTTP, with a server that answers /about with about.html: '
+        f'npx serve "{out}" does, and on Vercel set cleanUrls to true. Then open the address it prints. '
+        "Browsers do not run the copy's scripts from a file:// page."
+    )
+    result["edit"] = (
+        "Page text is in the .html files and again in the scripts in modules/, so change it in both. "
+        "To swap an image or font, overwrite its file in assets/ and keep the name. "
+        "Items from CMS collections come from Framer while the page runs, so change those in a Framer remix."
+    )
+    result["removed"] = "Framer's analytics, its on-page editor and the 'Made in Framer' badge."
+    online = ["items from the site's CMS collections and their images"] if facts.get("cms") else []
+    hosts = sorted({urllib.parse.urlsplit(link).netloc for link in facts.get("kept", [])})
+    online += [f"scripts from {', '.join(hosts)}"] if hosts else []
+    if online:
+        result["online"] = "Still loaded from the internet while the page runs, as on the original: " + "; ".join(online) + "."
+    return result
 
 
 def call_tool(name, arguments):
